@@ -1,0 +1,113 @@
+/**
+ * Plan de Cuentas estándar P.C.G.A. / VEN-NIF (5 Niveles)
+ * Basado en la plantilla contable venezolana de la firma.
+ */
+export const DEFAULT_CHART_OF_ACCOUNTS = [
+  // 1. ACTIVO
+  { code: '1', name: 'ACTIVO', level: 1, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '11', name: 'ACTIVO CIRCULANTE', level: 2, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '111', name: 'DISPONIBLE', level: 3, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '1111', name: 'EFECTIVO', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '111110', name: 'CAJA PRINCIPAL', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'CAJA' },
+  { code: '111140', name: 'TARJETAS DE CREDITO EN CAJA', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '111150', name: 'CHEQUES EN CAJA', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1112', name: 'BANCOS NACIONALES', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '111210', name: 'BANCO NACIONAL PRINCIPAL', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'BANCO' },
+  { code: '111220', name: 'BANCO MERCANTIL', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1113', name: 'BANCOS EN EL EXTERIOR', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '111310', name: 'BANCO EN DIVISAS', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+
+  { code: '112', name: 'REALIZABLE', level: 3, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '1121', name: 'EFECTOS POR COBRAR', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '112110', name: 'ExC CLIENTES NACIONALES', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1122', name: 'CUENTAS POR COBRAR CLIENTES', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '112210', name: 'CxC CLIENTES NACIONALES', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'CXC' },
+  { code: '112220', name: 'CxC CLIENTES EN EL EXTERIOR', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1123', name: 'OTRAS CUENTAS POR COBRAR', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '112310', name: 'CxC EMPLEADOS', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '112330', name: 'CxC SOCIOS O DIRECTORES', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1124', name: 'INVENTARIOS', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '112410', name: 'INVENTARIO DE MERCANCIAS', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+
+  { code: '113', name: 'PREPAGADOS Y CREDITOS FISCALES', level: 3, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '1131', name: 'GASTOS PAGADOS POR ANTICIPADO', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '113110', name: 'IVA CREDITO FISCAL', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'IVA_CREDITO' },
+  { code: '113120', name: 'IVA RETENIDO POR CLIENTES (POR COMPENSAR)', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'IVA_RET_COBRAR' },
+  { code: '1133', name: 'ANTICIPOS PAGADOS', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '113310', name: 'ANTICIPOS A PROVEEDORES', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+
+  { code: '12', name: 'ACTIVO FIJO', level: 2, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '1210', name: 'TERRENOS', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '121010', name: 'TERRENOS', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1260', name: 'MOBILIARIOS Y EQUIPOS DE OFICINA', level: 4, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '126010', name: 'MOBILIARIO Y EQUIPOS', level: 5, type: 'ACTIVO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '1261', name: 'DEPRECIACION ACUM. MOBILIARIO', level: 4, type: 'ACTIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '126110', name: 'DEP. ACUM. MOBILIARIO Y EQUIPOS', level: 5, type: 'ACTIVO', normalBalance: 'ACREEDOR', isDetail: true },
+
+  // 2. PASIVO
+  { code: '2', name: 'PASIVO', level: 1, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '21', name: 'PASIVO CIRCULANTE', level: 2, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '211', name: 'EFECTOS POR PAGAR', level: 3, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '2110', name: 'ExP MERCANTILES', level: 4, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '211010', name: 'EFECTOS POR PAGAR PROVEEDORES', level: 5, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: true },
+  { code: '212', name: 'CUENTAS POR PAGAR', level: 3, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '2120', name: 'CUENTAS POR PAGAR PROVEEDORES', level: 4, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '212010', name: 'CxP PROVEEDORES NACIONALES', level: 5, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: true, systemTag: 'CXP' },
+  { code: '215', name: 'OTRAS CUENTAS POR PAGAR', level: 3, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '2150', name: 'IMPUESTOS POR PAGAR', level: 4, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '215010', name: 'IVA DEBITO FISCAL', level: 5, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: true, systemTag: 'IVA_DEBITO' },
+  { code: '215020', name: 'IVA POR PAGAR (SENIAT)', level: 5, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: true },
+  { code: '22', name: 'RETENCIONES Y APORTES POR PAGAR', level: 2, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '2210', name: 'RETENCIONES POR PAGAR', level: 4, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '221010', name: 'RETENCIONES DE IVA POR PAGAR', level: 5, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: true, systemTag: 'IVA_RET_PAGAR' },
+  { code: '221020', name: 'RETENCIONES DE ISLR POR PAGAR', level: 5, type: 'PASIVO', normalBalance: 'ACREEDOR', isDetail: true },
+
+  // 3. PATRIMONIO
+  { code: '3', name: 'PATRIMONIO', level: 1, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '31', name: 'CAPITAL', level: 2, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '3110', name: 'CAPITAL SOCIAL', level: 4, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '311010', name: 'CAPITAL SOCIAL SUSCRITO Y PAGADO', level: 5, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: true },
+  { code: '32', name: 'RESERVAS', level: 2, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '3210', name: 'RESERVAS', level: 4, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '321010', name: 'RESERVA LEGAL', level: 5, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: true },
+  { code: '33', name: 'SUPERAVIT', level: 2, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '3310', name: 'UTILIDADES NO DISTRIBUIDAS', level: 4, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '331010', name: 'UTILIDADES O PERDIDAS ACUMULADAS', level: 5, type: 'PATRIMONIO', normalBalance: 'ACREEDOR', isDetail: true },
+
+  // 4. INGRESOS
+  { code: '4', name: 'INGRESOS', level: 1, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '41', name: 'INGRESOS OPERACIONALES', level: 2, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '4110', name: 'INGRESOS POR VENTAS Y SERVICIOS', level: 4, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '411010', name: 'VENTAS DE MERCANCIAS', level: 5, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: true, systemTag: 'VENTAS' },
+  { code: '411020', name: 'INGRESOS POR SERVICIOS PRESTADOS', level: 5, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: true },
+  { code: '4120', name: 'DESCUENTOS Y DEVOLUCIONES EN VENTAS', level: 4, type: 'INGRESO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '412010', name: 'DEVOLUCIONES Y DESCUENTOS EN VENTAS', level: 5, type: 'INGRESO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '43', name: 'OTROS INGRESOS', level: 2, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '4320', name: 'INTERESES GANADOS', level: 4, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: false },
+  { code: '432010', name: 'INTERESES BANCARIOS GANADOS', level: 5, type: 'INGRESO', normalBalance: 'ACREEDOR', isDetail: true },
+
+  // 5. COSTOS
+  { code: '5', name: 'COSTOS', level: 1, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '51', name: 'COSTO DE VENTAS', level: 2, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '5110', name: 'INVENTARIO INICIAL DE MERCANCIAS', level: 4, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '511010', name: 'INVENTARIO INICIAL', level: 5, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '5120', name: 'COMPRAS NETAS NACIONALES', level: 4, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '512010', name: 'COMPRAS DE MERCANCIAS NACIONALES', level: 5, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'COMPRAS' },
+  { code: '5130', name: 'COMPRAS NETAS EN EL EXTERIOR', level: 4, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '513010', name: 'COMPRAS DE IMPORTACION', level: 5, type: 'COSTO', normalBalance: 'DEUDOR', isDetail: true },
+
+  // 6. GASTOS
+  { code: '6', name: 'GASTOS', level: 1, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '61', name: 'GASTOS ADMINISTRATIVOS', level: 2, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '6101', name: 'REMUNERACIONES', level: 4, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '610110', name: 'SUELDOS Y SALARIOS', level: 5, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '6120', name: 'GASTOS DE OFICINA Y VENTAS', level: 4, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '612010', name: 'GASTOS GENERALES Y DE OFICINA', level: 5, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: true, systemTag: 'GASTO_DEFAULT' },
+  { code: '612020', name: 'ALQUILERES Y SERVICIOS BASICOS', level: 5, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '612030', name: 'HONORARIOS PROFESIONALES', level: 5, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '6121', name: 'GASTOS DEPRECIACION', level: 4, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '612110', name: 'DEPRECIACION DE MOBILIARIO Y EQUIPOS', level: 5, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: true },
+  { code: '6122', name: 'GASTOS BANCARIOS Y FINANCIEROS', level: 4, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: false },
+  { code: '612210', name: 'COMISIONES BANCARIAS E IGTF', level: 5, type: 'GASTO', normalBalance: 'DEUDOR', isDetail: true },
+];
+

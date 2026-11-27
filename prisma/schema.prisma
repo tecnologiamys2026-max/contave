@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Firm {
+  id        Int       @id @default(autoincrement())
+  name      String
+  rif       String?
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  users     User[]
+  companies Company[]
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  firmId       Int
+  firm         Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ACCOUNTANT") // ADMIN | ACCOUNTANT | ASSISTANT
+  createdAt    DateTime @default(now())
+}
+
+model Company {
+  id                 Int                 @id @default(autoincrement())
+  firmId             Int
+  firm               Firm                @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  name               String
+  rif                String
+  taxpayerType       String              @default("ORDINARIO") // ORDINARIO | ESPECIAL
+  address            String?
+  phone              String?
+  email              String?
+  ivaGeneralRate     Float               @default(0.16)
+  ivaReducedRate     Float               @default(0.08)
+  ivaAdditionalRate  Float               @default(0.22)
+  previousIvaCredit  Float               @default(0)
+  active             Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  accounts           Account[]
+  thirdParties       ThirdParty[]
+  purchaseEntries    PurchaseBookEntry[]
+  salesEntries       SalesBookEntry[]
+  journalEntries     JournalEntry[]
+}
+
+model Account {
+  id                   Int                 @id @default(autoincrement())
+  companyId            Int
+  company              Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  code                 String
+  name                 String
+  level                Int                 // 1 a 5
+  type                 String              // ACTIVO | PASIVO | PATRIMONIO | INGRESO | COSTO | GASTO
+  normalBalance        String              // DEUDOR | ACREEDOR
+  isDetail             Boolean             @default(false)
+  systemTag            String?             // CAJA, BANCO, CXC, CXP, IVA_CREDITO, IVA_DEBITO, IVA_RET_COBRAR, VENTAS, COMPRAS
+  journalLines         JournalLine[]
+  purchaseExpenseLines PurchaseBookEntry[] @relation("PurchaseExpenseAccount")
+  purchasePaymentLines PurchaseBookEntry[] @relation("PurchasePaymentAccount")
+  salesIncomeLines     SalesBookEntry[]    @relation("SalesIncomeAccount")
+  salesCollectionLines SalesBookEntry[]    @relation("SalesCollectionAccount")
+
+  @@unique([companyId, code])
+}
+
+model ThirdParty {
+  id              Int                 @id @default(autoincrement())
+  companyId       Int
+  company         Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  type            String              // PROVEEDOR | CLIENTE | AMBOS
+  personType      String              @default("PJ") // PN | PJ
+  name            String
+  rif             String
+  address         String?
+  phone           String?
+  purchaseEntries PurchaseBookEntry[]
+  salesEntries    SalesBookEntry[]
+
+  @@unique([companyId, rif])
+}
+
+model PurchaseBookEntry {
+  id               Int           @id @default(autoincrement())
+  companyId        Int
+  company          Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodYear       Int
+  periodMonth      Int
+  date             DateTime
+  documentNumber   String
+  controlNumber    String?
+  documentType     String        @default("FACTURA") // FACTURA | NOTA_CREDITO | NOTA_DEBITO
+  affectedInvoice  String?
+  thirdPartyId     Int?
+  thirdParty       ThirdParty?   @relation(fields: [thirdPartyId], references: [id])
+  supplierName     String
+  supplierRif      String
+  isImport         Boolean       @default(false)
+  totalAmount      Float
+  exemptAmount     Float         @default(0)
+  taxableBase      Float         @default(0)
+  taxRate          Float         @default(0.16)
+  taxAmount        Float         @default(0)
+  ivaRetained      Float         @default(0)
+  retentionVoucher String?
+  retentionDate    DateTime?
+  expenseAccountId Int?
+  expenseAccount   Account?      @relation("PurchaseExpenseAccount", fields: [expenseAccountId], references: [id])
+  paymentAccountId Int?
+  paymentAccount   Account?      @relation("PurchasePaymentAccount", fields: [paymentAccountId], references: [id])
+  journalEntryId   Int?          @unique
+  journalEntry     JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+}
+
+model SalesBookEntry {
+  id                  Int           @id @default(autoincrement())
+  companyId           Int
+  company             Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  periodYear          Int
+  periodMonth         Int
+  date                DateTime
+  clientRif           String?
+  clientName          String
+  thirdPartyId        Int?
+  thirdParty          ThirdParty?   @relation(fields: [thirdPartyId], references: [id])
+  documentType        String        @default("FACTURA") // FACTURA | NOTA_CREDITO | NOTA_DEBITO | REPORTE_Z
+  documentNumber      String
+  controlNumber       String?
+  reportZNumber       String?
+  affectedInvoice     String?
+  isTaxpayer          Boolean       @default(true) // true = A Contribuyente, false = A No Contribuyente
+  isExport            Boolean       @default(false)
+  totalAmount         Float
+  exemptAmount        Float         @default(0)
+  taxableBase         Float         @default(0)
+  taxRate             Float         @default(0.16)
+  taxAmount           Float         @default(0)
+  ivaRetained         Float         @default(0)
+  retentionVoucher    String?
+  retentionDate       DateTime?
+  incomeAccountId     Int?
+  incomeAccount       Account?      @relation("SalesIncomeAccount", fields: [incomeAccountId], references: [id])
+  collectionAccountId Int?
+  collectionAccount   Account?      @relation("SalesCollectionAccount", fields: [collectionAccountId], references: [id])
+  journalEntryId      Int?          @unique
+  journalEntry        JournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: SetNull)
+  createdAt           DateTime      @default(now())
+}
+
+model JournalEntry {
+  id            Int                @id @default(autoincrement())
+  companyId     Int
+  company       Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  entryNumber   String
+  date          DateTime
+  periodYear    Int
+  periodMonth   Int
+  description   String
+  sourceType    String             @default("MANUAL") // MANUAL | COMPRA | VENTA | CIERRE
+  isBalanced    Boolean            @default(true)
+  lines         JournalLine[]
+  purchaseEntry PurchaseBookEntry?
+  salesEntry    SalesBookEntry?
+  createdAt     DateTime           @default(now())
+}
+
+model JournalLine {
+  id             Int          @id @default(autoincrement())
+  journalEntryId Int
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  accountId      Int
+  account        Account      @relation(fields: [accountId], references: [id])
+  description    String?
+  debit          Float        @default(0)
+  credit         Float        @default(0)
+}
+

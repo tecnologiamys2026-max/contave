@@ -1,0 +1,616 @@
+'use client';
+
+import { useState } from 'react';
+import { Printer, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { formatBs, formatDate, getMonthName } from './Formatters';
+
+export default function ReportsView({
+  company,
+  year,
+  month,
+  reports,
+  initialSubTab = 'mayor',
+}) {
+  const [subTab, setSubTab] = useState(initialSubTab);
+  const [selectedAccountId, setSelectedAccountId] = useState('ALL');
+
+  if (!reports) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400">
+        Cargando reportes financieros...
+      </div>
+    );
+  }
+
+  const { trialBalance, incomeStatement, balanceSheet, ivaSummary } = reports;
+  const accounts = trialBalance.accounts || [];
+
+  const filteredLedgerAccounts =
+    selectedAccountId === 'ALL'
+      ? accounts
+      : accounts.filter((a) => String(a.id) === String(selectedAccountId));
+
+  const tabs = [
+    { id: 'mayor', label: 'Mayor Analítico' },
+    { id: 'comprobacion', label: 'Balance de Comprobación' },
+    { id: 'resultados', label: 'Estado de Resultados' },
+    { id: 'situacion', label: 'Situación Financiera (Balance)' },
+    { id: 'iva', label: 'Resumen I.V.A. (Forma 30)' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Tabs */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+              Reportes Generados Automáticamente en Tiempo Real
+            </p>
+            <h2 className="text-xl font-bold text-slate-900 mt-0.5">
+              Estados Financieros y Mayor — {getMonthName(month)} {year}
+            </h2>
+            <p className="text-sm text-slate-500">
+              {company.name} · RIF: <span className="font-mono font-medium">{company.rif}</span>
+            </p>
+          </div>
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer print:hidden"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimir / Guardar PDF
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 print:hidden">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setSubTab(t.id)}
+              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                subTab === t.id
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 1. MAYOR ANALÍTICO */}
+      {subTab === 'mayor' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-3 print:hidden">
+            <label className="text-xs font-semibold text-slate-700">Filtrar Cuenta:</label>
+            <select
+              value={selectedAccountId}
+              onChange={(e) => setSelectedAccountId(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white min-w-[280px]"
+            >
+              <option value="ALL">Todas las cuentas con movimiento ({accounts.length})</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.code} — {a.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {filteredLedgerAccounts.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400">
+              No hay movimientos contables en este período.
+            </div>
+          ) : (
+            filteredLedgerAccounts.map((acc) => (
+              <div
+                key={acc.id}
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm"
+              >
+                <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-mono text-xs font-bold text-slate-500 mr-2">
+                      {acc.code}
+                    </span>
+                    <span className="font-bold text-sm text-slate-900">{acc.name}</span>
+                    <span className="ml-2 text-[11px] px-2 py-0.5 rounded bg-slate-200/70 text-slate-600">
+                      {acc.type} · {acc.normalBalance}
+                    </span>
+                  </div>
+                  <div className="text-sm font-mono font-bold text-slate-900">
+                    Saldo Final: Bs. {formatBs(acc.balance)}
+                  </div>
+                </div>
+                <table className="w-full text-xs text-left">
+                  <thead className="border-b border-slate-200 text-slate-500 uppercase">
+                    <tr>
+                      <th className="px-4 py-2">Fecha</th>
+                      <th className="px-4 py-2">N° Comp.</th>
+                      <th className="px-4 py-2">Descripción</th>
+                      <th className="px-4 py-2 text-right">Debe</th>
+                      <th className="px-4 py-2 text-right">Haber</th>
+                      <th className="px-4 py-2 text-right">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {acc.movements.map((m, idx) => (
+                      <tr key={idx}>
+                        <td className="px-4 py-2 whitespace-nowrap">{formatDate(m.date)}</td>
+                        <td className="px-4 py-2 font-mono text-slate-500">{m.entryNumber}</td>
+                        <td className="px-4 py-2">{m.description}</td>
+                        <td className="px-4 py-2 text-right font-mono tabular-nums">
+                          {m.debit > 0 ? formatBs(m.debit) : ''}
+                        </td>
+                        <td className="px-4 py-2 text-right font-mono tabular-nums">
+                          {m.credit > 0 ? formatBs(m.credit) : ''}
+                        </td>
+                        <td className="px-4 py-2 text-right font-mono font-semibold tabular-nums">
+                          {formatBs(m.runningBalance)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* 2. BALANCE DE COMPROBACIÓN */}
+      {subTab === 'comprobacion' && (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 className="font-bold text-slate-900">Balance de Comprobación (Sumas y Saldos)</h3>
+            {Math.abs(trialBalance.totals.totalDebit - trialBalance.totals.totalCredit) < 0.01 ? (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Cuadrado
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">
+                <AlertTriangle className="w-3.5 h-3.5" /> Descuadrado
+              </span>
+            )}
+          </div>
+          <table className="w-full text-xs text-left">
+            <thead className="bg-slate-900 text-slate-100 uppercase">
+              <tr>
+                <th className="px-4 py-2.5">Código</th>
+                <th className="px-4 py-2.5">Cuenta</th>
+                <th className="px-4 py-2.5 text-right">Sumas Debe</th>
+                <th className="px-4 py-2.5 text-right">Sumas Haber</th>
+                <th className="px-4 py-2.5 text-right">Saldo Deudor</th>
+                <th className="px-4 py-2.5 text-right">Saldo Acreedor</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {accounts.map((a) => {
+                const sd = a.totalDebit > a.totalCredit ? a.totalDebit - a.totalCredit : 0;
+                const sc = a.totalCredit > a.totalDebit ? a.totalCredit - a.totalDebit : 0;
+                return (
+                  <tr key={a.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-mono text-slate-500">{a.code}</td>
+                    <td className="px-4 py-2 font-medium">{a.name}</td>
+                    <td className="px-4 py-2 text-right font-mono tabular-nums">{formatBs(a.totalDebit)}</td>
+                    <td className="px-4 py-2 text-right font-mono tabular-nums">{formatBs(a.totalCredit)}</td>
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-emerald-700">
+                      {sd > 0 ? formatBs(sd) : '—'}
+                    </td>
+                    <td className="px-4 py-2 text-right font-mono tabular-nums text-blue-700">
+                      {sc > 0 ? formatBs(sc) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot className="bg-slate-100 font-bold border-t-2 border-slate-300">
+              <tr>
+                <td colSpan={2} className="px-4 py-2.5 text-right uppercase">
+                  Totales Iguales:
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                  {formatBs(trialBalance.totals.totalDebit)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                  {formatBs(trialBalance.totals.totalCredit)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-emerald-700">
+                  {formatBs(trialBalance.totals.debitSaldo)}
+                </td>
+                <td className="px-4 py-2.5 text-right font-mono tabular-nums text-blue-700">
+                  {formatBs(trialBalance.totals.creditSaldo)}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+
+      {/* 3. ESTADO DE RESULTADOS */}
+      {subTab === 'resultados' && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-3xl shadow-sm space-y-6">
+          <div className="border-b border-slate-200 pb-3 text-center">
+            <h3 className="text-lg font-bold text-slate-900">{company.name}</h3>
+            <p className="text-sm font-semibold text-slate-700">ESTADO DE RESULTADOS</p>
+            <p className="text-xs text-slate-500">
+              Correspondiente al período {getMonthName(month)} {year} (Expresado en Bolívares)
+            </p>
+          </div>
+
+          <div className="space-y-4 text-sm">
+            <div>
+              <h4 className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-2">
+                INGRESOS OPERACIONALES
+              </h4>
+              {incomeStatement.ingresos.map((a) => (
+                <div key={a.id} className="flex justify-between py-1">
+                  <span>{a.name}</span>
+                  <span className="font-mono tabular-nums">
+                    {formatBs(a.totalCredit - a.totalDebit)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span>Total Ingresos</span>
+                <span className="font-mono tabular-nums">
+                  {formatBs(incomeStatement.totalIngresos)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-2">
+                COSTO DE VENTAS
+              </h4>
+              {incomeStatement.costos.map((a) => (
+                <div key={a.id} className="flex justify-between py-1">
+                  <span>{a.name}</span>
+                  <span className="font-mono tabular-nums">
+                    {formatBs(a.totalDebit - a.totalCredit)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span>Total Costo de Ventas</span>
+                <span className="font-mono tabular-nums text-rose-700">
+                  ({formatBs(incomeStatement.totalCostos)})
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-between py-2 px-3 rounded-lg bg-slate-50 font-bold">
+              <span>UTILIDAD BRUTA EN VENTAS</span>
+              <span className="font-mono tabular-nums">
+                {formatBs(incomeStatement.utilidadBruta)}
+              </span>
+            </div>
+
+            <div>
+              <h4 className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-2">
+                GASTOS OPERATIVOS Y ADMINISTRATIVOS
+              </h4>
+              {incomeStatement.gastos.map((a) => (
+                <div key={a.id} className="flex justify-between py-1">
+                  <span>{a.name}</span>
+                  <span className="font-mono tabular-nums">
+                    {formatBs(a.totalDebit - a.totalCredit)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span>Total Gastos Operativos</span>
+                <span className="font-mono tabular-nums text-rose-700">
+                  ({formatBs(incomeStatement.totalGastos)})
+                </span>
+              </div>
+            </div>
+
+            <div
+              className={`flex justify-between py-3 px-4 rounded-xl font-bold text-base border ${
+                incomeStatement.utilidadNeta >= 0
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-900'
+              }`}
+            >
+              <span>
+                {incomeStatement.utilidadNeta >= 0
+                  ? 'UTILIDAD NETA DEL PERÍODO'
+                  : 'PÉRDIDA NETA DEL PERÍODO'}
+              </span>
+              <span className="font-mono tabular-nums">
+                Bs. {formatBs(incomeStatement.utilidadNeta)}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. ESTADO DE SITUACIÓN FINANCIERA */}
+      {subTab === 'situacion' && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-3xl shadow-sm space-y-6">
+          <div className="border-b border-slate-200 pb-3 text-center">
+            <h3 className="text-lg font-bold text-slate-900">{company.name}</h3>
+            <p className="text-sm font-semibold text-slate-700">
+              ESTADO DE SITUACIÓN FINANCIERA (BALANCE GENERAL)
+            </p>
+            <p className="text-xs text-slate-500">
+              Al cierre de {getMonthName(month)} {year} (Expresado en Bolívares)
+            </p>
+          </div>
+
+          <div className="space-y-5 text-sm">
+            <div>
+              <h4 className="font-bold text-slate-900 border-b-2 border-slate-800 pb-1 mb-2">
+                ACTIVOS
+              </h4>
+              {balanceSheet.activos.map((a) => (
+                <div key={a.id} className="flex justify-between py-1">
+                  <span>
+                    <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
+                    {a.name}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatBs(a.totalDebit - a.totalCredit)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between py-2 px-3 rounded bg-slate-100 font-bold mt-2">
+                <span>TOTAL ACTIVOS</span>
+                <span className="font-mono tabular-nums">
+                  Bs. {formatBs(balanceSheet.totalActivos)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-bold text-slate-900 border-b-2 border-slate-800 pb-1 mb-2">
+                PASIVOS
+              </h4>
+              {balanceSheet.pasivos.map((a) => (
+                <div key={a.id} className="flex justify-between py-1">
+                  <span>
+                    <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
+                    {a.name}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatBs(a.totalCredit - a.totalDebit)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span>Total Pasivos</span>
+                <span className="font-mono tabular-nums">
+                  {formatBs(balanceSheet.totalPasivos)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-bold text-slate-900 border-b-2 border-slate-800 pb-1 mb-2">
+                PATRIMONIO
+              </h4>
+              {balanceSheet.patrimonio.map((a) => (
+                <div key={a.id} className="flex justify-between py-1">
+                  <span>
+                    <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
+                    {a.name}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatBs(a.totalCredit - a.totalDebit)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex justify-between py-1 text-emerald-700 font-medium">
+                <span>Resultado del Período (Utilidad / Pérdida)</span>
+                <span className="font-mono tabular-nums">
+                  {formatBs(balanceSheet.utilidadNeta)}
+                </span>
+              </div>
+              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span>Total Patrimonio</span>
+                <span className="font-mono tabular-nums">
+                  {formatBs(balanceSheet.totalPatrimonioConResultado)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-between py-2.5 px-3 rounded-lg bg-slate-900 text-white font-bold">
+              <span>TOTAL PASIVO + PATRIMONIO</span>
+              <span className="font-mono tabular-nums">
+                Bs. {formatBs(balanceSheet.totalPasivoYPatrimonio)}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. RESUMEN IVA FORMA 30 */}
+      {subTab === 'iva' && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-4xl shadow-sm space-y-6">
+          <div className="border-b border-slate-200 pb-3">
+            <h3 className="text-lg font-bold text-slate-900">
+              Resumen Declaración I.V.A. (Estructura Forma 30 SENIAT)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Calculado automáticamente desde el Libro de Compras y Libro de Ventas de {getMonthName(month)} {year}
+            </p>
+          </div>
+
+          <div className="space-y-4 text-xs">
+            <table className="w-full">
+              <thead className="bg-slate-100 text-slate-700 uppercase">
+                <tr>
+                  <th className="px-3 py-2 text-left">Ventas y Débitos Fiscales</th>
+                  <th className="px-3 py-2 text-center">Cód.</th>
+                  <th className="px-3 py-2 text-right">Base Imponible</th>
+                  <th className="px-3 py-2 text-center">Cód.</th>
+                  <th className="px-3 py-2 text-right">Débito Fiscal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="px-3 py-2">Ventas Internas No Gravadas</td>
+                  <td className="px-3 py-2 text-center font-mono">40</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.salesSummary.noGravadas)}
+                  </td>
+                  <td></td>
+                  <td className="px-3 py-2 text-right font-mono">0,00</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2">Ventas de Exportación</td>
+                  <td className="px-3 py-2 text-center font-mono">41</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.salesSummary.exportacion)}
+                  </td>
+                  <td></td>
+                  <td className="px-3 py-2 text-right font-mono">0,00</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2">Ventas Internas Gravadas por Alícuota General (16%)</td>
+                  <td className="px-3 py-2 text-center font-mono">42</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.salesSummary.generalBase)}
+                  </td>
+                  <td className="px-3 py-2 text-center font-mono">43</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold">
+                    {formatBs(ivaSummary.salesSummary.generalIva)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2">Ventas Internas Gravadas por Alícuota Reducida (8%)</td>
+                  <td className="px-3 py-2 text-center font-mono">443</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.salesSummary.reducidaBase)}
+                  </td>
+                  <td className="px-3 py-2 text-center font-mono">453</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.salesSummary.reducidaIva)}
+                  </td>
+                </tr>
+                <tr className="bg-blue-50/70 font-bold">
+                  <td className="px-3 py-2">TOTAL DÉBITOS FISCALES DEL PERÍODO</td>
+                  <td className="px-3 py-2 text-center font-mono">46</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(
+                      ivaSummary.salesSummary.noGravadas +
+                        ivaSummary.salesSummary.exportacion +
+                        ivaSummary.salesSummary.generalBase +
+                        ivaSummary.salesSummary.reducidaBase
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-center font-mono">47</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-blue-800">
+                    {formatBs(ivaSummary.totalDebitosFiscales)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <table className="w-full">
+              <thead className="bg-slate-100 text-slate-700 uppercase">
+                <tr>
+                  <th className="px-3 py-2 text-left">Compras y Créditos Fiscales</th>
+                  <th className="px-3 py-2 text-center">Cód.</th>
+                  <th className="px-3 py-2 text-right">Base Imponible</th>
+                  <th className="px-3 py-2 text-center">Cód.</th>
+                  <th className="px-3 py-2 text-right">Crédito Fiscal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="px-3 py-2">Compras No Gravadas y/o Sin Derecho a Crédito Fiscal</td>
+                  <td className="px-3 py-2 text-center font-mono">30</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.purchaseSummary.exentas)}
+                  </td>
+                  <td></td>
+                  <td className="px-3 py-2 text-right font-mono">0,00</td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2">Importaciones Gravadas Alícuota General</td>
+                  <td className="px-3 py-2 text-center font-mono">31</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.purchaseSummary.importGeneralBase)}
+                  </td>
+                  <td className="px-3 py-2 text-center font-mono">32</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.purchaseSummary.importGeneralIva)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2">Compras Internas Gravadas Alícuota General (16%)</td>
+                  <td className="px-3 py-2 text-center font-mono">33</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(ivaSummary.purchaseSummary.internasGeneralBase)}
+                  </td>
+                  <td className="px-3 py-2 text-center font-mono">34</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums font-semibold">
+                    {formatBs(ivaSummary.purchaseSummary.internasGeneralIva)}
+                  </td>
+                </tr>
+                <tr className="bg-emerald-50/70 font-bold">
+                  <td className="px-3 py-2">TOTAL CRÉDITOS FISCALES DEL PERÍODO</td>
+                  <td className="px-3 py-2 text-center font-mono">35</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">
+                    {formatBs(
+                      ivaSummary.purchaseSummary.exentas +
+                        ivaSummary.purchaseSummary.importGeneralBase +
+                        ivaSummary.purchaseSummary.internasGeneralBase
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-center font-mono">36</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-emerald-800">
+                    {formatBs(ivaSummary.totalCreditosFiscales)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            {/* Determinación Final */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                <div className="flex justify-between">
+                  <span>(+) Total Débitos Fiscales (Cód. 47)</span>
+                  <span className="font-mono font-semibold">{formatBs(ivaSummary.totalDebitosFiscales)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>(-) Total Créditos Fiscales (Cód. 36)</span>
+                  <span className="font-mono font-semibold">{formatBs(ivaSummary.totalCreditosFiscales)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>(-) Retenciones IVA Sufridas (Ventas)</span>
+                  <span className="font-mono font-semibold">{formatBs(ivaSummary.ivaRetenidoSufrido)}</span>
+                </div>
+              </div>
+              <div
+                className={`p-4 rounded-xl border flex flex-col justify-center ${
+                  ivaSummary.ivaAPagar > 0
+                    ? 'bg-rose-50 border-rose-200 text-rose-900'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}
+              >
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  {ivaSummary.ivaAPagar > 0
+                    ? 'Total Cuota Tributaria (IVA a Pagar)'
+                    : 'Excedente de Crédito Fiscal (Mes Siguiente)'}
+                </span>
+                <span className="text-2xl font-mono font-bold mt-1">
+                  Bs.{' '}
+                  {formatBs(
+                    ivaSummary.ivaAPagar > 0
+                      ? ivaSummary.ivaAPagar
+                      : ivaSummary.excedenteProximoMes
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
