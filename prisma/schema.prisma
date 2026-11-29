@@ -65,6 +65,7 @@ model Account {
   type                 String              // ACTIVO | PASIVO | PATRIMONIO | INGRESO | COSTO | GASTO
   normalBalance        String              // DEUDOR | ACREEDOR
   isDetail             Boolean             @default(false)
+  active               Boolean             @default(true)
   systemTag            String?             // CAJA, BANCO, CXC, CXP, IVA_CREDITO, IVA_DEBITO, IVA_RET_COBRAR, VENTAS, COMPRAS
   journalLines         JournalLine[]
   purchaseExpenseLines PurchaseBookEntry[] @relation("PurchaseExpenseAccount")

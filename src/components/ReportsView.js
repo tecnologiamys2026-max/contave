@@ -240,22 +240,38 @@ export default function ReportsView({
           </div>
 
           <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-12 text-xs font-bold text-slate-500 uppercase border-b border-slate-200 pb-2">
+              <span className="col-span-6">Cuenta</span>
+              <span className="col-span-2 text-right">{year}</span>
+              <span className="col-span-2 text-right">{year - 1}</span>
+              <span className="col-span-2 text-right">Variación</span>
+            </div>
             <div>
               <h4 className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-2">
                 INGRESOS OPERACIONALES
               </h4>
-              {incomeStatement.ingresos.map((a) => (
-                <div key={a.id} className="flex justify-between py-1">
-                  <span>{a.name}</span>
-                  <span className="font-mono tabular-nums">
-                    {formatBs(a.totalCredit - a.totalDebit)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
-                <span>Total Ingresos</span>
-                <span className="font-mono tabular-nums">
+              {incomeStatement.ingresos.map((a) => {
+                const cur = a.totalCredit - a.totalDebit;
+                const prev = (a.prevCredit || 0) - (a.prevDebit || 0);
+                return (
+                  <div key={a.id} className="grid grid-cols-12 py-1 items-center">
+                    <span className="col-span-6">{a.name}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(cur)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(prev)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(cur - prev)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-12 py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span className="col-span-6">Total Ingresos</span>
+                <span className="col-span-2 text-right font-mono tabular-nums">
                   {formatBs(incomeStatement.totalIngresos)}
+                </span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">
+                  {formatBs(incomeStatement.prevTotalIngresos || 0)}
+                </span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">
+                  {formatBs(incomeStatement.totalIngresos - (incomeStatement.prevTotalIngresos || 0))}
                 </span>
               </div>
             </div>
@@ -264,26 +280,42 @@ export default function ReportsView({
               <h4 className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-2">
                 COSTO DE VENTAS
               </h4>
-              {incomeStatement.costos.map((a) => (
-                <div key={a.id} className="flex justify-between py-1">
-                  <span>{a.name}</span>
-                  <span className="font-mono tabular-nums">
-                    {formatBs(a.totalDebit - a.totalCredit)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
-                <span>Total Costo de Ventas</span>
-                <span className="font-mono tabular-nums text-rose-700">
+              {incomeStatement.costos.map((a) => {
+                const cur = a.totalDebit - a.totalCredit;
+                const prev = (a.prevDebit || 0) - (a.prevCredit || 0);
+                return (
+                  <div key={a.id} className="grid grid-cols-12 py-1 items-center">
+                    <span className="col-span-6">{a.name}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(cur)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(prev)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(cur - prev)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-12 py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span className="col-span-6">Total Costo de Ventas</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-rose-700">
                   ({formatBs(incomeStatement.totalCostos)})
+                </span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">
+                  ({formatBs(incomeStatement.prevTotalCostos || 0)})
+                </span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">
+                  {formatBs(incomeStatement.totalCostos - (incomeStatement.prevTotalCostos || 0))}
                 </span>
               </div>
             </div>
 
-            <div className="flex justify-between py-2 px-3 rounded-lg bg-slate-50 font-bold">
-              <span>UTILIDAD BRUTA EN VENTAS</span>
-              <span className="font-mono tabular-nums">
+            <div className="grid grid-cols-12 py-2 px-3 rounded-lg bg-slate-50 font-bold">
+              <span className="col-span-6">UTILIDAD BRUTA EN VENTAS</span>
+              <span className="col-span-2 text-right font-mono tabular-nums">
                 {formatBs(incomeStatement.utilidadBruta)}
+              </span>
+              <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">
+                {formatBs(incomeStatement.prevUtilidadBruta || 0)}
+              </span>
+              <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">
+                {formatBs(incomeStatement.utilidadBruta - (incomeStatement.prevUtilidadBruta || 0))}
               </span>
             </div>
 
@@ -291,36 +323,52 @@ export default function ReportsView({
               <h4 className="font-bold text-slate-800 border-b border-slate-200 pb-1 mb-2">
                 GASTOS OPERATIVOS Y ADMINISTRATIVOS
               </h4>
-              {incomeStatement.gastos.map((a) => (
-                <div key={a.id} className="flex justify-between py-1">
-                  <span>{a.name}</span>
-                  <span className="font-mono tabular-nums">
-                    {formatBs(a.totalDebit - a.totalCredit)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
-                <span>Total Gastos Operativos</span>
-                <span className="font-mono tabular-nums text-rose-700">
+              {incomeStatement.gastos.map((a) => {
+                const cur = a.totalDebit - a.totalCredit;
+                const prev = (a.prevDebit || 0) - (a.prevCredit || 0);
+                return (
+                  <div key={a.id} className="grid grid-cols-12 py-1 items-center">
+                    <span className="col-span-6">{a.name}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(cur)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(prev)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(cur - prev)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-12 py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span className="col-span-6">Total Gastos Operativos</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-rose-700">
                   ({formatBs(incomeStatement.totalGastos)})
+                </span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">
+                  ({formatBs(incomeStatement.prevTotalGastos || 0)})
+                </span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">
+                  {formatBs(incomeStatement.totalGastos - (incomeStatement.prevTotalGastos || 0))}
                 </span>
               </div>
             </div>
 
             <div
-              className={`flex justify-between py-3 px-4 rounded-xl font-bold text-base border ${
+              className={`grid grid-cols-12 py-3 px-4 rounded-xl font-bold text-base border ${
                 incomeStatement.utilidadNeta >= 0
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                   : 'bg-rose-50 border-rose-200 text-rose-900'
               }`}
             >
-              <span>
+              <span className="col-span-6">
                 {incomeStatement.utilidadNeta >= 0
                   ? 'UTILIDAD NETA DEL PERÍODO'
                   : 'PÉRDIDA NETA DEL PERÍODO'}
               </span>
-              <span className="font-mono tabular-nums">
-                Bs. {formatBs(incomeStatement.utilidadNeta)}
+              <span className="col-span-2 text-right font-mono tabular-nums">
+                {formatBs(incomeStatement.utilidadNeta)}
+              </span>
+              <span className="col-span-2 text-right font-mono tabular-nums opacity-75">
+                {formatBs(incomeStatement.prevUtilidadNeta || 0)}
+              </span>
+              <span className="col-span-2 text-right font-mono tabular-nums text-xs self-center opacity-75">
+                {formatBs(incomeStatement.utilidadNeta - (incomeStatement.prevUtilidadNeta || 0))}
               </span>
             </div>
           </div>
@@ -341,26 +389,36 @@ export default function ReportsView({
           </div>
 
           <div className="space-y-5 text-sm">
+            <div className="grid grid-cols-12 text-xs font-bold text-slate-500 uppercase border-b border-slate-200 pb-2">
+              <span className="col-span-6">Cuenta</span>
+              <span className="col-span-2 text-right">{year}</span>
+              <span className="col-span-2 text-right">{year - 1}</span>
+              <span className="col-span-2 text-right">Variación</span>
+            </div>
             <div>
               <h4 className="font-bold text-slate-900 border-b-2 border-slate-800 pb-1 mb-2">
                 ACTIVOS
               </h4>
-              {balanceSheet.activos.map((a) => (
-                <div key={a.id} className="flex justify-between py-1">
-                  <span>
-                    <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
-                    {a.name}
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    {formatBs(a.totalDebit - a.totalCredit)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between py-2 px-3 rounded bg-slate-100 font-bold mt-2">
-                <span>TOTAL ACTIVOS</span>
-                <span className="font-mono tabular-nums">
-                  Bs. {formatBs(balanceSheet.totalActivos)}
-                </span>
+              {balanceSheet.activos.map((a) => {
+                const cur = a.totalDebit - a.totalCredit;
+                const prev = (a.prevDebit || 0) - (a.prevCredit || 0);
+                return (
+                  <div key={a.id} className="grid grid-cols-12 py-1 items-center">
+                    <span className="col-span-6">
+                      <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
+                      {a.name}
+                    </span>
+                    <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(cur)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(prev)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(cur - prev)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-12 py-2 px-3 rounded bg-slate-100 font-bold mt-2">
+                <span className="col-span-6">TOTAL ACTIVOS</span>
+                <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(balanceSheet.totalActivos)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-600">{formatBs(balanceSheet.prevTotalActivos || 0)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-600">{formatBs(balanceSheet.totalActivos - (balanceSheet.prevTotalActivos || 0))}</span>
               </div>
             </div>
 
@@ -368,22 +426,26 @@ export default function ReportsView({
               <h4 className="font-bold text-slate-900 border-b-2 border-slate-800 pb-1 mb-2">
                 PASIVOS
               </h4>
-              {balanceSheet.pasivos.map((a) => (
-                <div key={a.id} className="flex justify-between py-1">
-                  <span>
-                    <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
-                    {a.name}
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    {formatBs(a.totalCredit - a.totalDebit)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
-                <span>Total Pasivos</span>
-                <span className="font-mono tabular-nums">
-                  {formatBs(balanceSheet.totalPasivos)}
-                </span>
+              {balanceSheet.pasivos.map((a) => {
+                const cur = a.totalCredit - a.totalDebit;
+                const prev = (a.prevCredit || 0) - (a.prevDebit || 0);
+                return (
+                  <div key={a.id} className="grid grid-cols-12 py-1 items-center">
+                    <span className="col-span-6">
+                      <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
+                      {a.name}
+                    </span>
+                    <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(cur)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(prev)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(cur - prev)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-12 py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span className="col-span-6">Total Pasivos</span>
+                <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(balanceSheet.totalPasivos)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(balanceSheet.prevTotalPasivos || 0)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(balanceSheet.totalPasivos - (balanceSheet.prevTotalPasivos || 0))}</span>
               </div>
             </div>
 
@@ -391,36 +453,40 @@ export default function ReportsView({
               <h4 className="font-bold text-slate-900 border-b-2 border-slate-800 pb-1 mb-2">
                 PATRIMONIO
               </h4>
-              {balanceSheet.patrimonio.map((a) => (
-                <div key={a.id} className="flex justify-between py-1">
-                  <span>
-                    <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
-                    {a.name}
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    {formatBs(a.totalCredit - a.totalDebit)}
-                  </span>
-                </div>
-              ))}
-              <div className="flex justify-between py-1 text-emerald-700 font-medium">
-                <span>Resultado del Período (Utilidad / Pérdida)</span>
-                <span className="font-mono tabular-nums">
-                  {formatBs(balanceSheet.utilidadNeta)}
-                </span>
+              {balanceSheet.patrimonio.map((a) => {
+                const cur = a.totalCredit - a.totalDebit;
+                const prev = (a.prevCredit || 0) - (a.prevDebit || 0);
+                return (
+                  <div key={a.id} className="grid grid-cols-12 py-1 items-center">
+                    <span className="col-span-6">
+                      <span className="font-mono text-xs text-slate-400 mr-2">{a.code}</span>
+                      {a.name}
+                    </span>
+                    <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(cur)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(prev)}</span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(cur - prev)}</span>
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-12 py-1 text-emerald-700 font-medium items-center">
+                <span className="col-span-6">Resultado del Período (Utilidad / Pérdida)</span>
+                <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(balanceSheet.utilidadNeta)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(balanceSheet.prevUtilidadNeta || 0)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(balanceSheet.utilidadNeta - (balanceSheet.prevUtilidadNeta || 0))}</span>
               </div>
-              <div className="flex justify-between py-1.5 font-bold border-t border-slate-200 mt-1">
-                <span>Total Patrimonio</span>
-                <span className="font-mono tabular-nums">
-                  {formatBs(balanceSheet.totalPatrimonioConResultado)}
-                </span>
+              <div className="grid grid-cols-12 py-1.5 font-bold border-t border-slate-200 mt-1">
+                <span className="col-span-6">Total Patrimonio</span>
+                <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(balanceSheet.totalPatrimonioConResultado)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-slate-500">{formatBs(balanceSheet.prevTotalPatrimonioConResultado || 0)}</span>
+                <span className="col-span-2 text-right font-mono tabular-nums text-xs text-slate-500">{formatBs(balanceSheet.totalPatrimonioConResultado - (balanceSheet.prevTotalPatrimonioConResultado || 0))}</span>
               </div>
             </div>
 
-            <div className="flex justify-between py-2.5 px-3 rounded-lg bg-slate-900 text-white font-bold">
-              <span>TOTAL PASIVO + PATRIMONIO</span>
-              <span className="font-mono tabular-nums">
-                Bs. {formatBs(balanceSheet.totalPasivoYPatrimonio)}
-              </span>
+            <div className="grid grid-cols-12 py-2.5 px-3 rounded-lg bg-slate-900 text-white font-bold">
+              <span className="col-span-6">TOTAL PASIVO + PATRIMONIO</span>
+              <span className="col-span-2 text-right font-mono tabular-nums">{formatBs(balanceSheet.totalPasivoYPatrimonio)}</span>
+              <span className="col-span-2 text-right font-mono tabular-nums opacity-75">{formatBs(balanceSheet.prevTotalPasivoYPatrimonio || 0)}</span>
+              <span className="col-span-2 text-right font-mono tabular-nums text-xs self-center opacity-75">{formatBs(balanceSheet.totalPasivoYPatrimonio - (balanceSheet.prevTotalPasivoYPatrimonio || 0))}</span>
             </div>
           </div>
         </div>

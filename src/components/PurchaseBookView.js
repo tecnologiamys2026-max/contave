@@ -1,14 +1,16 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Plus, Trash2, CheckCircle2, FileSpreadsheet, Printer } from 'lucide-react';
+import { Plus, Trash2, CheckCircle2, FileSpreadsheet, Printer, Download } from 'lucide-react';
 import { formatBs, formatDate, getMonthName } from './Formatters';
+import { exportPurchaseBookExcel, computeSeniatSummary } from '@/lib/seniat-export';
 
 export default function PurchaseBookView({
   company,
   year,
   month,
   entries,
+  sales = [],
   accounts,
   thirdParties = [],
   onRefresh,
@@ -18,7 +20,7 @@ export default function PurchaseBookView({
   const [error, setError] = useState('');
 
   const detailAccounts = useMemo(
-    () => accounts.filter((a) => a.isDetail),
+    () => accounts.filter((a) => a.isDetail && a.active !== false),
     [accounts]
   );
   const expenseAccounts = useMemo(
@@ -213,13 +215,20 @@ export default function PurchaseBookView({
             {company.name} · RIF: <span className="font-mono font-medium">{company.rif}</span>
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => exportPurchaseBookExcel({ company, year, month, entries, sales })}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            Exportar Excel SENIAT
+          </button>
           <button
             onClick={exportCSV}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-            Exportar CSV
+            CSV
           </button>
           <button
             onClick={() => window.print()}

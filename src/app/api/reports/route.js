@@ -23,24 +23,53 @@ export async function GET(req) {
     if (year) journalWhere.periodYear = year;
     if (month) journalWhere.periodMonth = month;
 
-    const journalEntries = await prisma.journalEntry.findMany({
-      where: journalWhere,
-      include: {
-        lines: {
-          include: { account: true },
-        },
-      },
-      orderBy: [{ date: 'asc' }, { id: 'asc' }],
-    });
+    const prevYear = year ? year - 1 : null;
+    const prevJournalWhere = prevYear ? { companyId, periodYear: prevYear } : null;
+    if (prevJournalWhere && month) prevJournalWhere.periodMonth = month;
+
+    const [journalEntries, prevJournalEntries] = await Promise.all([
+      prisma.journalEntry.findMany({
+        where: journalWhere,
+        include: { lines: { include: { account: true } } },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
+      }),
+      prevJournalWhere
+        ? prisma.journalEntry.findMany({
+            where: prevJournalWhere,
+            include: { lines: { include: { account: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const prevMap = new Map();
+    for (const acc of accounts) {
+      prevMap.set(acc.id, { totalDebit: 0, totalCredit: 0 });
+    }
+    for (const entry of prevJournalEntries) {
+      for (const line of entry.lines) {
+        const pNode = prevMap.get(line.accountId);
+        if (!pNode) continue;
+        pNode.totalDebit = round2(pNode.totalDebit + line.debit);
+        pNode.totalCredit = round2(pNode.totalCredit + line.credit);
+      }
+    }
 
     // 1. Mayor Analítico & Balance de Comprobación por cuenta
     const accountMap = new Map();
     for (const acc of accounts) {
+      const prev = prevMap.get(acc.id) || { totalDebit: 0, totalCredit: 0 };
+      const prevBalance =
+        acc.normalBalance === 'DEUDOR'
+          ? round2(prev.totalDebit - prev.totalCredit)
+          : round2(prev.totalCredit - prev.totalDebit);
       accountMap.set(acc.id, {
         ...acc,
         totalDebit: 0,
         totalCredit: 0,
         balance: 0,
+        prevDebit: prev.totalDebit,
+        prevCredit: prev.totalCredit,
+        prevBalance,
         movements: [],
       });
     }
@@ -69,7 +98,9 @@ export async function GET(req) {
     }
 
     const activeDetailAccounts = Array.from(accountMap.values()).filter(
-      (a) => a.isDetail && (a.totalDebit > 0 || a.totalCredit > 0)
+      (a) =>
+        a.isDetail &&
+        (a.totalDebit > 0 || a.totalCredit > 0 || a.prevDebit > 0 || a.prevCredit > 0)
     );
 
     // Sumas del Balance de Comprobación
@@ -106,6 +137,18 @@ export async function GET(req) {
     const utilidadBruta = round2(totalIngresos - totalCostos);
     const utilidadNeta = round2(utilidadBruta - totalGastos);
 
+    const prevTotalIngresos = round2(
+      ingresos.reduce((s, a) => s + (a.prevCredit - a.prevDebit), 0)
+    );
+    const prevTotalCostos = round2(
+      costos.reduce((s, a) => s + (a.prevDebit - a.prevCredit), 0)
+    );
+    const prevTotalGastos = round2(
+      gastos.reduce((s, a) => s + (a.prevDebit - a.prevCredit), 0)
+    );
+    const prevUtilidadBruta = round2(prevTotalIngresos - prevTotalCostos);
+    const prevUtilidadNeta = round2(prevUtilidadBruta - prevTotalGastos);
+
     // 3. Estado de Situación Financiera (Balance General)
     const activos = activeDetailAccounts.filter((a) => a.type === 'ACTIVO');
     const pasivos = activeDetailAccounts.filter((a) => a.type === 'PASIVO');
@@ -121,6 +164,17 @@ export async function GET(req) {
       patrimonio.reduce((s, a) => s + (a.totalCredit - a.totalDebit), 0)
     );
     const totalPatrimonioConResultado = round2(totalPatrimonioBase + utilidadNeta);
+
+    const prevTotalActivos = round2(
+      activos.reduce((s, a) => s + (a.prevDebit - a.prevCredit), 0)
+    );
+    const prevTotalPasivos = round2(
+      pasivos.reduce((s, a) => s + (a.prevCredit - a.prevDebit), 0)
+    );
+    const prevTotalPatrimonioBase = round2(
+      patrimonio.reduce((s, a) => s + (a.prevCredit - a.prevDebit), 0)
+    );
+    const prevTotalPatrimonioConResultado = round2(prevTotalPatrimonioBase + prevUtilidadNeta);
 
     // 4. Resumen IVA (Forma 30) basado en Libros de Compras y Ventas
     const bookWhere = { companyId };
@@ -238,6 +292,11 @@ export async function GET(req) {
         totalGastos,
         utilidadBruta,
         utilidadNeta,
+        prevTotalIngresos,
+        prevTotalCostos,
+        prevTotalGastos,
+        prevUtilidadBruta,
+        prevUtilidadNeta,
       },
       balanceSheet: {
         activos,
@@ -249,6 +308,12 @@ export async function GET(req) {
         utilidadNeta,
         totalPatrimonioConResultado,
         totalPasivoYPatrimonio: round2(totalPasivos + totalPatrimonioConResultado),
+        prevTotalActivos,
+        prevTotalPasivos,
+        prevTotalPatrimonioBase,
+        prevUtilidadNeta,
+        prevTotalPatrimonioConResultado,
+        prevTotalPasivoYPatrimonio: round2(prevTotalPasivos + prevTotalPatrimonioConResultado),
       },
       ivaSummary: {
         salesSummary,

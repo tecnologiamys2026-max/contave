@@ -16,7 +16,10 @@ export default function JournalView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const detailAccounts = useMemo(() => accounts.filter((a) => a.isDetail), [accounts]);
+  const detailAccounts = useMemo(
+    () => accounts.filter((a) => a.isDetail && a.active !== false),
+    [accounts]
+  );
   const defaultDate = `${year}-${String(month).padStart(2, '0')}-15`;
 
   const [date, setDate] = useState(defaultDate);

@@ -476,6 +476,7 @@ export default function ContaVeDashboard() {
             year={year}
             month={month}
             entries={purchases}
+            sales={sales}
             accounts={accounts}
             thirdParties={thirdParties}
             onRefresh={loadCompanyData}
@@ -488,6 +489,7 @@ export default function ContaVeDashboard() {
             year={year}
             month={month}
             entries={sales}
+            purchases={purchases}
             accounts={accounts}
             thirdParties={thirdParties}
             onRefresh={loadCompanyData}
