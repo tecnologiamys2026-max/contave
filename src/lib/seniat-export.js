@@ -333,7 +333,7 @@ export async function exportPurchaseBookExcel({ company, year, month, entries, s
   ]);
 
   ws.columns.forEach((col, i) => {
-    col.width = i === 5 ? 36 : i === 0 || i === 6 ? 15 : 14;
+    col.width = i === 5 ? 48 : i === 0 || i === 6 ? 15 : 14;
   });
 
   const buffer = await wb.xlsx.writeBuffer();
@@ -468,11 +468,11 @@ export async function exportSalesBookExcel({ company, year, month, entries, purc
 
   ws.addRow([]);
   const addSummaryBlock = (title, colHeaders, rowsData) => {
-    const hdr = ws.addRow(['', title, ...colHeaders]);
-    for (let c = 2; c <= 5; c++) styleHeaderCell(hdr.getCell(c), 'FFE2E8F0');
+    const hdr = ws.addRow(['', '', title, ...colHeaders]);
+    for (let c = 3; c <= 6; c++) styleHeaderCell(hdr.getCell(c), 'FFE2E8F0');
     for (const rData of rowsData) {
-      const r = ws.addRow(['', ...rData]);
-      applyBorders(r, 2, 5, [3, 4, 5]);
+      const r = ws.addRow(['', '', ...rData]);
+      applyBorders(r, 3, 6, [4, 5, 6]);
     }
     ws.addRow([]);
   };
@@ -502,7 +502,7 @@ export async function exportSalesBookExcel({ company, year, month, entries, purc
   ]);
 
   ws.columns.forEach((col, i) => {
-    col.width = i === 2 ? 34 : i === 0 || i === 1 ? 14 : 13;
+    col.width = i === 2 ? 48 : i === 0 || i === 1 ? 15 : 13;
   });
 
   const buffer = await wb.xlsx.writeBuffer();
