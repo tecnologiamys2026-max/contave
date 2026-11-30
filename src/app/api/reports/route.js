@@ -174,45 +174,45 @@ export async function GET(req) {
     const prevTotalPatrimonioConResultado = round2(prevTotalPatrimonioBase + prevUtilidadNeta);
 
     // 4. Estructura VEN-NIF oficial de la contadora (4 Estados Comparativos)
-    const tributosCompCur = sumByPrefix(activos, ['113'], curDebit);
-    const tributosCompPrev = sumByPrefix(activos, ['113'], prevDebit);
-    const efectivoCur = sumByPrefix(activos, ['111'], curDebit);
-    const efectivoPrev = sumByPrefix(activos, ['111'], prevDebit);
-    const realizableCur = sumByPrefix(activos, ['112'], curDebit);
-    const realizablePrev = sumByPrefix(activos, ['112'], prevDebit);
+    const tributosCompCur = sumByPrefix(activos, ['1.1.7', '1.1.8', '113'], curDebit);
+    const tributosCompPrev = sumByPrefix(activos, ['1.1.7', '1.1.8', '113'], prevDebit);
+    const efectivoCur = sumByPrefix(activos, ['1.1.1', '111'], curDebit);
+    const efectivoPrev = sumByPrefix(activos, ['1.1.1', '111'], prevDebit);
+    const realizableCur = sumByPrefix(activos, ['1.1.2', '1.1.3', '1.1.4', '112'], curDebit);
+    const realizablePrev = sumByPrefix(activos, ['1.1.2', '1.1.3', '1.1.4', '112'], prevDebit);
     const activoCorrienteCur = round2(tributosCompCur + efectivoCur + realizableCur);
     const activoCorrientePrev = round2(tributosCompPrev + efectivoPrev + realizablePrev);
 
-    const ppeCur = sumByPrefix(activos, ['12'], curDebit);
-    const ppePrev = sumByPrefix(activos, ['12'], prevDebit);
-    const otrosActivosCur = sumByPrefix(activos, ['13', '14'], curDebit);
-    const otrosActivosPrev = sumByPrefix(activos, ['13', '14'], prevDebit);
+    const ppeCur = sumByPrefix(activos, ['1.2.4', '12'], curDebit);
+    const ppePrev = sumByPrefix(activos, ['1.2.4', '12'], prevDebit);
+    const otrosActivosCur = sumByPrefix(activos, ['1.2.2', '1.2.3', '1.2.6', '1.2.7', '1.2.9', '13', '14'], curDebit);
+    const otrosActivosPrev = sumByPrefix(activos, ['1.2.2', '1.2.3', '1.2.6', '1.2.7', '1.2.9', '13', '14'], prevDebit);
 
-    const obligTribCur = sumByPrefix(pasivos, ['215', '221', '222'], curCredit);
-    const obligTribPrev = sumByPrefix(pasivos, ['215', '221', '222'], prevCredit);
-    const cxpCur = sumByPrefix(pasivos, ['211', '212', '223', '224'], curCredit);
-    const cxpPrev = sumByPrefix(pasivos, ['211', '212', '223', '224'], prevCredit);
+    const obligTribCur = sumByPrefix(pasivos, ['2.1.7', '2.1.4.5', '215', '221', '222'], curCredit);
+    const obligTribPrev = sumByPrefix(pasivos, ['2.1.7', '2.1.4.5', '215', '221', '222'], prevCredit);
+    const cxpCur = sumByPrefix(pasivos, ['2.1.2', '2.1.3', '2.1.4.1', '2.1.4.2', '2.1.8', '2.1.9', '211', '212', '223', '224'], curCredit);
+    const cxpPrev = sumByPrefix(pasivos, ['2.1.2', '2.1.3', '2.1.4.1', '2.1.4.2', '2.1.8', '2.1.9', '211', '212', '223', '224'], prevCredit);
     const pasivoCorrienteCur = round2(obligTribCur + cxpCur);
     const pasivoCorrientePrev = round2(obligTribPrev + cxpPrev);
 
-    const pasivoNoCorrienteCur = sumByPrefix(pasivos, ['24', '25', '26'], curCredit);
-    const pasivoNoCorrientePrev = sumByPrefix(pasivos, ['24', '25', '26'], prevCredit);
+    const pasivoNoCorrienteCur = sumByPrefix(pasivos, ['2.2', '24', '25', '26'], curCredit);
+    const pasivoNoCorrientePrev = sumByPrefix(pasivos, ['2.2', '24', '25', '26'], prevCredit);
 
-    const capitalCur = sumByPrefix(patrimonio, ['31'], curCredit);
-    const capitalPrev = sumByPrefix(patrimonio, ['31'], prevCredit);
-    const reservaCur = sumByPrefix(patrimonio, ['32'], curCredit);
-    const reservaPrev = sumByPrefix(patrimonio, ['32'], prevCredit);
-    const acumCur = sumByPrefix(patrimonio, ['33'], curCredit);
-    const acumPrev = sumByPrefix(patrimonio, ['33'], prevCredit);
-    const resPatCur = round2(sumByPrefix(patrimonio, ['35'], curCredit) + utilidadNeta);
-    const resPatPrev = round2(sumByPrefix(patrimonio, ['35'], prevCredit) + prevUtilidadNeta);
+    const capitalCur = sumByPrefix(patrimonio, ['2.3.1', '2.3.2', '2.3.4', '31'], curCredit);
+    const capitalPrev = sumByPrefix(patrimonio, ['2.3.1', '2.3.2', '2.3.4', '31'], prevCredit);
+    const reservaCur = sumByPrefix(patrimonio, ['2.3.3', '32'], curCredit);
+    const reservaPrev = sumByPrefix(patrimonio, ['2.3.3', '32'], prevCredit);
+    const acumCur = sumByPrefix(patrimonio, ['2.3.5.1.01', '2.3.5.2', '2.3.5.9', '33'], curCredit);
+    const acumPrev = sumByPrefix(patrimonio, ['2.3.5.1.01', '2.3.5.2', '2.3.5.9', '33'], prevCredit);
+    const resPatCur = round2(sumByPrefix(patrimonio, ['2.3.5.1.02', '35'], curCredit) + utilidadNeta);
+    const resPatPrev = round2(sumByPrefix(patrimonio, ['2.3.5.1.02', '35'], prevCredit) + prevUtilidadNeta);
 
-    const ingServCur = sumByPrefix(ingresos, ['41'], curCredit);
-    const ingServPrev = sumByPrefix(ingresos, ['41'], prevCredit);
-    const otrosIngCur = sumByPrefix(ingresos, ['43'], curCredit);
-    const otrosIngPrev = sumByPrefix(ingresos, ['43'], prevCredit);
-    const depAmortCur = sumByPrefix(gastos, ['6121'], curDebit);
-    const depAmortPrev = sumByPrefix(gastos, ['6121'], prevDebit);
+    const ingServCur = sumByPrefix(ingresos, ['4.1', '41'], curCredit);
+    const ingServPrev = sumByPrefix(ingresos, ['4.1', '41'], prevCredit);
+    const otrosIngCur = sumByPrefix(ingresos, ['4.2', '4.3', '43'], curCredit);
+    const otrosIngPrev = sumByPrefix(ingresos, ['4.2', '4.3', '43'], prevCredit);
+    const depAmortCur = sumByPrefix(gastos, ['6.1.1.2.15', '6.1.2.2.15', '6121'], curDebit);
+    const depAmortPrev = sumByPrefix(gastos, ['6.1.1.2.15', '6.1.2.2.15', '6121'], prevDebit);
     const gastosAdmCur = round2(totalGastos - depAmortCur);
     const gastosAdmPrev = round2(prevTotalGastos - depAmortPrev);
 

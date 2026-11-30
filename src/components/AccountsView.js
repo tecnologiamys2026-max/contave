@@ -198,8 +198,9 @@ export default function AccountsView({ company, accounts, onRefresh }) {
                 onChange={(e) => setLevel(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
               >
-                <option value="5">Nivel 5 (Movimiento)</option>
-                <option value="4">Nivel 4 (Subgrupo)</option>
+                <option value="6">Nivel 6 (Auxiliar / Movimiento)</option>
+                <option value="5">Nivel 5 (Mayor / Movimiento)</option>
+                <option value="4">Nivel 4 (Sub-Grupo)</option>
               </select>
             </div>
             <div>
