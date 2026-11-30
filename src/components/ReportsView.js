@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import { Printer, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { formatBs, formatDate, getMonthName } from './Formatters';
+import { useState, useEffect } from 'react';
+import { Printer, CheckCircle2, AlertTriangle, Download } from 'lucide-react';
+import { MONTHS, formatBs, formatDate, getMonthName } from './Formatters';
+import { exportVenNifFinancialStatements } from '@/lib/ven-nif-export';
 
 export default function ReportsView({
   company,
@@ -13,8 +14,33 @@ export default function ReportsView({
 }) {
   const [subTab, setSubTab] = useState(initialSubTab);
   const [selectedAccountId, setSelectedAccountId] = useState('ALL');
+  const [periodMode, setPeriodMode] = useState('MONTH'); // MONTH | YEAR | RANGE
+  const [fromMonth, setFromMonth] = useState(1);
+  const [toMonth, setToMonth] = useState(12);
+  const [customReports, setCustomReports] = useState(null);
+  const [loadingRange, setLoadingRange] = useState(false);
 
-  if (!reports) {
+  useEffect(() => {
+    if (periodMode === 'MONTH') return;
+    const f = periodMode === 'YEAR' ? 1 : fromMonth;
+    const t = periodMode === 'YEAR' ? 12 : toMonth;
+    let active = true;
+    fetch(`/api/reports?companyId=${company.id}&year=${year}&fromMonth=${f}&toMonth=${t}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (active && !d.error) setCustomReports(d);
+      })
+      .finally(() => {
+        if (active) setLoadingRange(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [periodMode, fromMonth, toMonth, company.id, year]);
+
+  const activeReports = periodMode === 'MONTH' ? reports : customReports || reports;
+
+  if (!activeReports) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400">
         Cargando reportes financieros...
@@ -22,8 +48,15 @@ export default function ReportsView({
     );
   }
 
-  const { trialBalance, incomeStatement, balanceSheet, ivaSummary } = reports;
+  const { trialBalance, incomeStatement, balanceSheet, ivaSummary, venNif } = activeReports;
   const accounts = trialBalance.accounts || [];
+
+  const periodLabel =
+    periodMode === 'YEAR'
+      ? `Del 01/01/${year} al 31/12/${year} (Año Completo)`
+      : periodMode === 'RANGE'
+      ? `De ${getMonthName(fromMonth)} a ${getMonthName(toMonth)} ${year}`
+      : `${getMonthName(month)} ${year}`;
 
   const filteredLedgerAccounts =
     selectedAccountId === 'ALL'
@@ -34,7 +67,9 @@ export default function ReportsView({
     { id: 'mayor', label: 'Mayor Analítico' },
     { id: 'comprobacion', label: 'Balance de Comprobación' },
     { id: 'resultados', label: 'Estado de Resultados' },
-    { id: 'situacion', label: 'Situación Financiera (Balance)' },
+    { id: 'situacion', label: 'Situación Financiera' },
+    { id: 'patrimonio', label: 'Cambio de Patrimonio' },
+    { id: 'flujo', label: 'Flujo de Efectivo' },
     { id: 'iva', label: 'Resumen I.V.A. (Forma 30)' },
   ];
 
@@ -45,22 +80,83 @@ export default function ReportsView({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-              Reportes Generados Automáticamente en Tiempo Real
+              Reportes VEN-NIF Comparativos en Tiempo Real
             </p>
             <h2 className="text-xl font-bold text-slate-900 mt-0.5">
-              Estados Financieros y Mayor — {getMonthName(month)} {year}
+              Estados Financieros y Mayor — {periodLabel}
             </h2>
             <p className="text-sm text-slate-500">
               {company.name} · RIF: <span className="font-mono font-medium">{company.rif}</span>
             </p>
           </div>
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer print:hidden"
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {venNif && (
+              <button
+                onClick={() =>
+                  exportVenNifFinancialStatements({ company, year, periodLabel, venNif })
+                }
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                Exportar 4 Estados (Excel)
+              </button>
+            )}
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir / PDF
+            </button>
+          </div>
+        </div>
+
+        {/* Selector de Período: Mes / Año Completo / Desde-Hasta */}
+        <div className="flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs print:hidden">
+          <span className="font-semibold text-slate-700">Período de análisis:</span>
+          <select
+            value={periodMode}
+            onChange={(e) => {
+              const mode = e.target.value;
+              setPeriodMode(mode);
+              if (mode !== 'MONTH') setLoadingRange(true);
+            }}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-800"
           >
-            <Printer className="w-4 h-4" />
-            Imprimir / Guardar PDF
-          </button>
+            <option value="MONTH">Solo Mes ({getMonthName(month)})</option>
+            <option value="YEAR">Año Completo (Enero – Diciembre {year})</option>
+            <option value="RANGE">Rango Personalizado (Desde – Hasta)</option>
+          </select>
+
+          {periodMode === 'RANGE' && (
+            <>
+              <span className="text-slate-500">Desde:</span>
+              <select
+                value={fromMonth}
+                onChange={(e) => setFromMonth(Number(e.target.value))}
+                className="rounded-md border border-slate-300 bg-white px-2 py-1.5"
+              >
+                {MONTHS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+              <span className="text-slate-500">Hasta:</span>
+              <select
+                value={toMonth}
+                onChange={(e) => setToMonth(Number(e.target.value))}
+                className="rounded-md border border-slate-300 bg-white px-2 py-1.5"
+              >
+                {MONTHS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          {loadingRange && <span className="text-emerald-700 font-medium">Recalculando...</span>}
         </div>
 
         <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 print:hidden">
@@ -489,6 +585,199 @@ export default function ReportsView({
               <span className="col-span-2 text-right font-mono tabular-nums text-xs self-center opacity-75">{formatBs(balanceSheet.totalPasivoYPatrimonio - (balanceSheet.prevTotalPasivoYPatrimonio || 0))}</span>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 4B. ESTADO DE CAMBIO DE PATRIMONIO (VEN-NIF) */}
+      {subTab === 'patrimonio' && venNif && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-4xl shadow-sm space-y-6">
+          <div className="border-b border-slate-200 pb-3 text-center">
+            <h3 className="text-lg font-bold text-slate-900">{company.name}</h3>
+            <p className="text-sm font-semibold text-slate-700">
+              ESTADO DE CAMBIO DE PATRIMONIO
+            </p>
+            <p className="text-xs text-slate-500">
+              {periodLabel} · Comparativo {year - 1} – {year} (Expresado en Bolívares)
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-slate-100 text-slate-700 uppercase">
+                <tr>
+                  <th className="px-3 py-2 text-left">Concepto</th>
+                  <th className="px-3 py-2 text-center">Nota</th>
+                  <th className="px-3 py-2 text-right">Capital Social</th>
+                  <th className="px-3 py-2 text-right">Resultados Acumulados</th>
+                  <th className="px-3 py-2 text-right">Reserva Legal</th>
+                  <th className="px-3 py-2 text-right">Total Patrimonio</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                <tr className="font-semibold bg-slate-50/70">
+                  <td className="px-3 py-2.5">Saldos al 31 de diciembre de {year - 1}</td>
+                  <td className="px-3 py-2.5 text-center">9, 10</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.capitalPrev)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.acumPrev)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.reservaPrev)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.totalPrev)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-3 py-2.5">Utilidad / Pérdida del Ejercicio {year}</td>
+                  <td className="px-3 py-2.5 text-center">16</td>
+                  <td className="px-3 py-2.5 text-right font-mono">0,00</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-emerald-700">
+                    {formatBs(venNif.patrimonio.utilidadCur)}
+                  </td>
+                  <td className="px-3 py-2.5 text-right font-mono">0,00</td>
+                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-emerald-700">
+                    {formatBs(venNif.patrimonio.utilidadCur)}
+                  </td>
+                </tr>
+                <tr className="font-bold bg-slate-900 text-white">
+                  <td className="px-3 py-3">Saldos al cierre {year}</td>
+                  <td className="px-3 py-3 text-center"></td>
+                  <td className="px-3 py-3 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.capitalCur)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.acumFinalCur)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono tabular-nums">
+                    {formatBs(venNif.patrimonio.reservaCur)}
+                  </td>
+                  <td className="px-3 py-3 text-right font-mono tabular-nums">
+                    Bs. {formatBs(venNif.patrimonio.totalCur)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-slate-400 italic">
+            Ver Informe de Contador Público Independiente · Las notas anexas forman parte integral de los Estados Financieros.
+          </p>
+        </div>
+      )}
+
+      {/* 4C. ESTADO DE FLUJO DE EFECTIVO (VEN-NIF) */}
+      {subTab === 'flujo' && venNif && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 max-w-3xl shadow-sm space-y-6">
+          <div className="border-b border-slate-200 pb-3 text-center">
+            <h3 className="text-lg font-bold text-slate-900">{company.name}</h3>
+            <p className="text-sm font-semibold text-slate-700">
+              ESTADO DE FLUJO DE EFECTIVO
+            </p>
+            <p className="text-xs text-slate-500">
+              {periodLabel} (Expresado en Bolívares)
+            </p>
+          </div>
+
+          <div className="space-y-3 text-sm">
+            <div className="grid grid-cols-12 text-xs font-bold text-slate-500 uppercase border-b border-slate-200 pb-2">
+              <span className="col-span-7">Concepto</span>
+              <span className="col-span-2 text-center">Nota</span>
+              <span className="col-span-3 text-right">{year}</span>
+            </div>
+
+            <h4 className="font-bold text-slate-800 pt-1">Actividades Operacionales</h4>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Resultado Neto del Ejercicio</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">16</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.utilidadNetaCur)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Depreciación y Amortizaciones</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">14</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.depAmortCur)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Variación en Tributos por Compensar</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">4</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.varTributos)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Variación en Cuentas por Cobrar e Inventarios</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">—</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.varRealizable)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Variación en Obligaciones Tributarias por Pagar</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">7</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.varObligTrib)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Variación en Documentos y Cuentas por Pagar</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">8</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.varCxp)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1.5 font-bold bg-slate-50 px-2 rounded">
+              <span className="col-span-9">Efectivo neto de Actividades Operacionales</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.flujoOperativoCur)}
+              </span>
+            </div>
+
+            <h4 className="font-bold text-slate-800 pt-2">Actividades de Inversión y Financiamiento</h4>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Propiedades, Planta y Equipos / Otros Activos</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">6</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.flujoInversionCur)}
+              </span>
+            </div>
+            <div className="grid grid-cols-12 py-1">
+              <span className="col-span-7">Actividades de Financiamiento (L.P. y Capital)</span>
+              <span className="col-span-2 text-center text-xs text-slate-500">—</span>
+              <span className="col-span-3 text-right font-mono tabular-nums">
+                {formatBs(venNif.flujoEfectivo.flujoFinanciamientoCur)}
+              </span>
+            </div>
+
+            <div className="border-t border-slate-200 pt-2 space-y-1.5">
+              <div className="grid grid-cols-12 font-semibold">
+                <span className="col-span-9">Variación Neta del Efectivo</span>
+                <span className="col-span-3 text-right font-mono tabular-nums">
+                  {formatBs(venNif.flujoEfectivo.variacionEfectivoCur)}
+                </span>
+              </div>
+              <div className="grid grid-cols-12 text-slate-600">
+                <span className="col-span-9">Efectivo al Inicio del Período ({year - 1})</span>
+                <span className="col-span-3 text-right font-mono tabular-nums">
+                  {formatBs(venNif.flujoEfectivo.efectivoInicioCur)}
+                </span>
+              </div>
+              <div className="grid grid-cols-12 py-2.5 px-3 rounded-lg bg-slate-900 text-white font-bold">
+                <span className="col-span-7">EFECTIVO AL FINAL DEL PERÍODO ({year})</span>
+                <span className="col-span-2 text-center text-xs opacity-75">Nota 5</span>
+                <span className="col-span-3 text-right font-mono tabular-nums">
+                  Bs. {formatBs(venNif.flujoEfectivo.efectivoFinalCur)}
+                </span>
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-slate-400 italic">
+            Ver Informe de Contador Público Independiente · Las notas anexas forman parte integral de los Estados Financieros.
+          </p>
         </div>
       )}
 

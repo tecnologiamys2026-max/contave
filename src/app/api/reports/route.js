@@ -2,12 +2,22 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { round2 } from '@/lib/accounting';
 
+function sumByPrefix(accounts, prefixes, balanceFn) {
+  return round2(
+    accounts
+      .filter((a) => prefixes.some((p) => a.code.startsWith(p)))
+      .reduce((sum, a) => sum + balanceFn(a), 0)
+  );
+}
+
 export async function GET(req) {
   try {
     const { searchParams } = new URL(req.url);
     const companyId = Number(searchParams.get('companyId'));
     const year = Number(searchParams.get('year'));
     const month = Number(searchParams.get('month'));
+    const fromMonth = Number(searchParams.get('fromMonth')) || (month || 1);
+    const toMonth = Number(searchParams.get('toMonth')) || (month || 12);
 
     if (!companyId) {
       return NextResponse.json({ error: 'companyId requerido' }, { status: 400 });
@@ -19,13 +29,20 @@ export async function GET(req) {
       orderBy: { code: 'asc' },
     });
 
-    const journalWhere = { companyId };
-    if (year) journalWhere.periodYear = year;
-    if (month) journalWhere.periodMonth = month;
+    const buildPeriodFilter = (targetYear) => {
+      const where = { companyId };
+      if (targetYear) where.periodYear = targetYear;
+      if (fromMonth && toMonth) {
+        where.periodMonth = { gte: fromMonth, lte: toMonth };
+      } else if (month) {
+        where.periodMonth = month;
+      }
+      return where;
+    };
 
+    const journalWhere = buildPeriodFilter(year);
     const prevYear = year ? year - 1 : null;
-    const prevJournalWhere = prevYear ? { companyId, periodYear: prevYear } : null;
-    if (prevJournalWhere && month) prevJournalWhere.periodMonth = month;
+    const prevJournalWhere = prevYear ? buildPeriodFilter(prevYear) : null;
 
     const [journalEntries, prevJournalEntries] = await Promise.all([
       prisma.journalEntry.findMany({
@@ -103,7 +120,6 @@ export async function GET(req) {
         (a.totalDebit > 0 || a.totalCredit > 0 || a.prevDebit > 0 || a.prevCredit > 0)
     );
 
-    // Sumas del Balance de Comprobación
     const trialBalanceTotals = activeDetailAccounts.reduce(
       (acc, item) => {
         const debitSaldo =
@@ -125,27 +141,20 @@ export async function GET(req) {
     const costos = activeDetailAccounts.filter((a) => a.type === 'COSTO');
     const gastos = activeDetailAccounts.filter((a) => a.type === 'GASTO');
 
-    const totalIngresos = round2(
-      ingresos.reduce((s, a) => s + (a.totalCredit - a.totalDebit), 0)
-    );
-    const totalCostos = round2(
-      costos.reduce((s, a) => s + (a.totalDebit - a.totalCredit), 0)
-    );
-    const totalGastos = round2(
-      gastos.reduce((s, a) => s + (a.totalDebit - a.totalCredit), 0)
-    );
+    const curCredit = (a) => a.totalCredit - a.totalDebit;
+    const prevCredit = (a) => (a.prevCredit || 0) - (a.prevDebit || 0);
+    const curDebit = (a) => a.totalDebit - a.totalCredit;
+    const prevDebit = (a) => (a.prevDebit || 0) - (a.prevCredit || 0);
+
+    const totalIngresos = round2(ingresos.reduce((s, a) => s + curCredit(a), 0));
+    const totalCostos = round2(costos.reduce((s, a) => s + curDebit(a), 0));
+    const totalGastos = round2(gastos.reduce((s, a) => s + curDebit(a), 0));
     const utilidadBruta = round2(totalIngresos - totalCostos);
     const utilidadNeta = round2(utilidadBruta - totalGastos);
 
-    const prevTotalIngresos = round2(
-      ingresos.reduce((s, a) => s + (a.prevCredit - a.prevDebit), 0)
-    );
-    const prevTotalCostos = round2(
-      costos.reduce((s, a) => s + (a.prevDebit - a.prevCredit), 0)
-    );
-    const prevTotalGastos = round2(
-      gastos.reduce((s, a) => s + (a.prevDebit - a.prevCredit), 0)
-    );
+    const prevTotalIngresos = round2(ingresos.reduce((s, a) => s + prevCredit(a), 0));
+    const prevTotalCostos = round2(costos.reduce((s, a) => s + prevDebit(a), 0));
+    const prevTotalGastos = round2(gastos.reduce((s, a) => s + prevDebit(a), 0));
     const prevUtilidadBruta = round2(prevTotalIngresos - prevTotalCostos);
     const prevUtilidadNeta = round2(prevUtilidadBruta - prevTotalGastos);
 
@@ -154,33 +163,163 @@ export async function GET(req) {
     const pasivos = activeDetailAccounts.filter((a) => a.type === 'PASIVO');
     const patrimonio = activeDetailAccounts.filter((a) => a.type === 'PATRIMONIO');
 
-    const totalActivos = round2(
-      activos.reduce((s, a) => s + (a.totalDebit - a.totalCredit), 0)
-    );
-    const totalPasivos = round2(
-      pasivos.reduce((s, a) => s + (a.totalCredit - a.totalDebit), 0)
-    );
-    const totalPatrimonioBase = round2(
-      patrimonio.reduce((s, a) => s + (a.totalCredit - a.totalDebit), 0)
-    );
+    const totalActivos = round2(activos.reduce((s, a) => s + curDebit(a), 0));
+    const totalPasivos = round2(pasivos.reduce((s, a) => s + curCredit(a), 0));
+    const totalPatrimonioBase = round2(patrimonio.reduce((s, a) => s + curCredit(a), 0));
     const totalPatrimonioConResultado = round2(totalPatrimonioBase + utilidadNeta);
 
-    const prevTotalActivos = round2(
-      activos.reduce((s, a) => s + (a.prevDebit - a.prevCredit), 0)
-    );
-    const prevTotalPasivos = round2(
-      pasivos.reduce((s, a) => s + (a.prevCredit - a.prevDebit), 0)
-    );
-    const prevTotalPatrimonioBase = round2(
-      patrimonio.reduce((s, a) => s + (a.prevCredit - a.prevDebit), 0)
-    );
+    const prevTotalActivos = round2(activos.reduce((s, a) => s + prevDebit(a), 0));
+    const prevTotalPasivos = round2(pasivos.reduce((s, a) => s + prevCredit(a), 0));
+    const prevTotalPatrimonioBase = round2(patrimonio.reduce((s, a) => s + prevCredit(a), 0));
     const prevTotalPatrimonioConResultado = round2(prevTotalPatrimonioBase + prevUtilidadNeta);
 
-    // 4. Resumen IVA (Forma 30) basado en Libros de Compras y Ventas
-    const bookWhere = { companyId };
-    if (year) bookWhere.periodYear = year;
-    if (month) bookWhere.periodMonth = month;
+    // 4. Estructura VEN-NIF oficial de la contadora (4 Estados Comparativos)
+    const tributosCompCur = sumByPrefix(activos, ['113'], curDebit);
+    const tributosCompPrev = sumByPrefix(activos, ['113'], prevDebit);
+    const efectivoCur = sumByPrefix(activos, ['111'], curDebit);
+    const efectivoPrev = sumByPrefix(activos, ['111'], prevDebit);
+    const realizableCur = sumByPrefix(activos, ['112'], curDebit);
+    const realizablePrev = sumByPrefix(activos, ['112'], prevDebit);
+    const activoCorrienteCur = round2(tributosCompCur + efectivoCur + realizableCur);
+    const activoCorrientePrev = round2(tributosCompPrev + efectivoPrev + realizablePrev);
 
+    const ppeCur = sumByPrefix(activos, ['12'], curDebit);
+    const ppePrev = sumByPrefix(activos, ['12'], prevDebit);
+    const otrosActivosCur = sumByPrefix(activos, ['13', '14'], curDebit);
+    const otrosActivosPrev = sumByPrefix(activos, ['13', '14'], prevDebit);
+
+    const obligTribCur = sumByPrefix(pasivos, ['215', '221', '222'], curCredit);
+    const obligTribPrev = sumByPrefix(pasivos, ['215', '221', '222'], prevCredit);
+    const cxpCur = sumByPrefix(pasivos, ['211', '212', '223', '224'], curCredit);
+    const cxpPrev = sumByPrefix(pasivos, ['211', '212', '223', '224'], prevCredit);
+    const pasivoCorrienteCur = round2(obligTribCur + cxpCur);
+    const pasivoCorrientePrev = round2(obligTribPrev + cxpPrev);
+
+    const pasivoNoCorrienteCur = sumByPrefix(pasivos, ['24', '25', '26'], curCredit);
+    const pasivoNoCorrientePrev = sumByPrefix(pasivos, ['24', '25', '26'], prevCredit);
+
+    const capitalCur = sumByPrefix(patrimonio, ['31'], curCredit);
+    const capitalPrev = sumByPrefix(patrimonio, ['31'], prevCredit);
+    const reservaCur = sumByPrefix(patrimonio, ['32'], curCredit);
+    const reservaPrev = sumByPrefix(patrimonio, ['32'], prevCredit);
+    const acumCur = sumByPrefix(patrimonio, ['33'], curCredit);
+    const acumPrev = sumByPrefix(patrimonio, ['33'], prevCredit);
+    const resPatCur = round2(sumByPrefix(patrimonio, ['35'], curCredit) + utilidadNeta);
+    const resPatPrev = round2(sumByPrefix(patrimonio, ['35'], prevCredit) + prevUtilidadNeta);
+
+    const ingServCur = sumByPrefix(ingresos, ['41'], curCredit);
+    const ingServPrev = sumByPrefix(ingresos, ['41'], prevCredit);
+    const otrosIngCur = sumByPrefix(ingresos, ['43'], curCredit);
+    const otrosIngPrev = sumByPrefix(ingresos, ['43'], prevCredit);
+    const depAmortCur = sumByPrefix(gastos, ['6121'], curDebit);
+    const depAmortPrev = sumByPrefix(gastos, ['6121'], prevDebit);
+    const gastosAdmCur = round2(totalGastos - depAmortCur);
+    const gastosAdmPrev = round2(prevTotalGastos - depAmortPrev);
+
+    // Flujo de Efectivo (método indirecto comparativo)
+    const varTributos = round2(-(tributosCompCur - tributosCompPrev));
+    const varRealizable = round2(-(realizableCur - realizablePrev));
+    const varObligTrib = round2(obligTribCur - obligTribPrev);
+    const varCxp = round2(cxpCur - cxpPrev);
+    const flujoOperativoCur = round2(
+      utilidadNeta + depAmortCur + varTributos + varRealizable + varObligTrib + varCxp
+    );
+    const flujoInversionCur = round2(-(ppeCur - ppePrev + (otrosActivosCur - otrosActivosPrev)));
+    const flujoFinanciamientoCur = round2(
+      pasivoNoCorrienteCur - pasivoNoCorrientePrev + (capitalCur - capitalPrev)
+    );
+    const variacionEfectivoCur = round2(
+      flujoOperativoCur + flujoInversionCur + flujoFinanciamientoCur
+    );
+
+    const venNif = {
+      situacion: {
+        tributosCompCur,
+        tributosCompPrev,
+        efectivoCur,
+        efectivoPrev,
+        realizableCur,
+        realizablePrev,
+        activoCorrienteCur,
+        activoCorrientePrev,
+        ppeCur,
+        ppePrev,
+        otrosActivosCur,
+        otrosActivosPrev,
+        totalActivosCur: totalActivos,
+        totalActivosPrev: prevTotalActivos,
+        obligTribCur,
+        obligTribPrev,
+        cxpCur,
+        cxpPrev,
+        pasivoCorrienteCur,
+        pasivoCorrientePrev,
+        pasivoNoCorrienteCur,
+        pasivoNoCorrientePrev,
+        totalPasivoCur: totalPasivos,
+        totalPasivoPrev: prevTotalPasivos,
+        capitalCur,
+        capitalPrev,
+        acumCur,
+        acumPrev,
+        reservaCur,
+        reservaPrev,
+        resPatCur,
+        resPatPrev,
+        totalPatrimonioCur: totalPatrimonioConResultado,
+        totalPatrimonioPrev: prevTotalPatrimonioConResultado,
+        totalPasivoPatCur: round2(totalPasivos + totalPatrimonioConResultado),
+        totalPasivoPatPrev: round2(prevTotalPasivos + prevTotalPatrimonioConResultado),
+      },
+      resultados: {
+        ingServCur,
+        ingServPrev,
+        totalCostosCur: totalCostos,
+        totalCostosPrev: prevTotalCostos,
+        utilidadBrutaCur: round2(ingServCur - totalCostos),
+        utilidadBrutaPrev: round2(ingServPrev - prevTotalCostos),
+        gastosAdmCur,
+        gastosAdmPrev,
+        depAmortCur,
+        depAmortPrev,
+        totalGastosCur: totalGastos,
+        totalGastosPrev: prevTotalGastos,
+        otrosIngCur,
+        otrosIngPrev,
+        utilidadNetaCur: utilidadNeta,
+        utilidadNetaPrev: prevUtilidadNeta,
+      },
+      patrimonio: {
+        capitalPrev,
+        acumPrev,
+        reservaPrev,
+        totalPrev: prevTotalPatrimonioConResultado,
+        utilidadCur: utilidadNeta,
+        capitalCur,
+        acumFinalCur: round2(acumCur + resPatCur),
+        reservaCur,
+        totalCur: totalPatrimonioConResultado,
+      },
+      flujoEfectivo: {
+        utilidadNetaCur: utilidadNeta,
+        utilidadNetaPrev: prevUtilidadNeta,
+        depAmortCur,
+        depAmortPrev,
+        varTributos,
+        varRealizable,
+        varObligTrib,
+        varCxp,
+        flujoOperativoCur,
+        flujoInversionCur,
+        flujoFinanciamientoCur,
+        variacionEfectivoCur,
+        efectivoInicioCur: efectivoPrev,
+        efectivoFinalCur: efectivoCur,
+      },
+    };
+
+    // 5. Resumen IVA (Forma 30) basado en Libros de Compras y Ventas
+    const bookWhere = buildPeriodFilter(year);
     const [purchases, sales] = await Promise.all([
       prisma.purchaseBookEntry.findMany({ where: bookWhere }),
       prisma.salesBookEntry.findMany({ where: bookWhere }),
@@ -279,6 +418,7 @@ export async function GET(req) {
     );
 
     return NextResponse.json({
+      periodRange: { year, fromMonth, toMonth },
       trialBalance: {
         accounts: activeDetailAccounts,
         totals: trialBalanceTotals,
@@ -315,6 +455,7 @@ export async function GET(req) {
         prevTotalPatrimonioConResultado,
         prevTotalPasivoYPatrimonio: round2(prevTotalPasivos + prevTotalPatrimonioConResultado),
       },
+      venNif,
       ivaSummary: {
         salesSummary,
         purchaseSummary,
@@ -331,4 +472,3 @@ export async function GET(req) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
-
